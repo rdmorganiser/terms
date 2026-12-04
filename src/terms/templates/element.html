@@ -4,4 +4,25 @@
 
 {% include "_element.html" %}
 
+{% if element.type == "attribute" and linked_questions %}
+<details class="card mb-3">
+    <summary class="card-header">Questions using this attribute</summary>
+    <ul class="list-group list-group-flush">
+    {% for question in linked_questions %}
+        {% set question_text = (question.text_en or question.text_de or '') | striptags %}
+        <li class="list-group-item">
+            <a class="d-block text-break" href="{{ base_url }}{{ question.url }}">
+                {% if question_text %}
+                {{ question_text }}
+                <small class="d-block text-body-secondary">{{ question.uri }}</small>
+                {% else %}
+                {{ question.uri }}
+                {% endif %}
+            </a>
+        </li>
+    {% endfor %}
+    </ul>
+</details>
+{% endif %}
+
 {% endblock %}
