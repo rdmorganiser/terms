@@ -3,6 +3,7 @@
 {% block content %}
 
 <h1 class="mb-3">{{ module.capitalize() }}</h1>
+<div id="search-status" role="status"></div>
 
 {% for element in elements %}
 {% include "_element.html" %}
