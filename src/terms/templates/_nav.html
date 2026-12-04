@@ -28,11 +28,13 @@
                     <a class="nav-link" href="{{ base_url }}views/">Views</a>
                 </li>
             </ul>
+            {% if elements is defined %}
             <form class="filter-form position-relative" role="filter">
                 <input class="form-control pe-5" type="filter" id="filter" placeholder="Filter" />
                 <button class="btn-close position-absolute top-50 end-0 translate-middle-y me-2"
                         type="reset" aria-label="Clear search"></button>
             </form>
+            {% endif %}
         </div>
     </div>
 </nav>
