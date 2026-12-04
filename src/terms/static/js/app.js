@@ -21,6 +21,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let miniSearch = null
   let indexReady = false
+  let docs = []
 
   // Load index.json from the same directory as this page
   fetch("index.json")
@@ -32,7 +33,7 @@ document.addEventListener("DOMContentLoaded", () => {
     })
     .then((data) => {
       // base fields we always want to index
-      const baseFields = ["uri", "uri_path", "comment"]
+      const baseFields = ['uri', 'uri_path', 'comment', 'attributeUri']
 
       // Collect all keys starting with text_ or title_ across ALL items
       const dynamicFieldSet = new Set()
@@ -58,7 +59,7 @@ document.addEventListener("DOMContentLoaded", () => {
         idField: "uri"
       })
 
-      const docs = data
+      docs = data
         .filter((item) => item.uri && elementByUri.has(item.uri))
         .map((item) => {
           const doc = { uri: item.uri || "" }
@@ -68,11 +69,14 @@ document.addEventListener("DOMContentLoaded", () => {
             doc[field] = item[field] || ""
           })
 
+          doc.uri_path = item.uri_path || item.path || ''
+          doc.attributeUri = item.type === 'question' ? item.attribute?.uri || '' : ''
           return doc
         })
 
       miniSearch.addAll(docs)
       indexReady = true
+      handleInput()
     })
     .catch((err) => console.error("MiniSearch: could not load or build index.json", err))
 
@@ -82,8 +86,8 @@ document.addEventListener("DOMContentLoaded", () => {
     })
   }
 
-  const filterByResults = (results) => {
-    const visibleUrls = new Set(results.map((r) => r.id))
+  const filterByResults = (resultUris) => {
+    const visibleUrls = new Set(resultUris)
 
     elements.forEach((element) => {
       const url = element.getAttribute("data-uri")
@@ -95,41 +99,39 @@ document.addEventListener("DOMContentLoaded", () => {
     })
   }
 
-  const handleInput = (event) => {
-    const query = event.target.value.trim()
+  const handleInput = () => {
+    const query = filterInput.value.trim()
 
     if (!indexReady || !miniSearch || !query) {
       showAll()
       return
     }
 
-    const options = {
+    if (/^\S*\/\S*$/.test(query)) {
+      const isFullUri = /^https?:\/\//i.test(query)
+      const matches = docs.filter((doc) => {
+        if (isFullUri) {
+          return doc.uri === query || doc.attributeUri === query
+        }
+        return doc.uri_path.includes(query) || doc.attributeUri.includes(query)
+      })
+      filterByResults(matches.map((doc) => doc.uri))
+      return
+    }
+
+    const results = miniSearch.search(query, {
       prefix: true,
       fuzzy: 0.2
-    }
-
-    // if it looks like a URL, search more strictly
-    if (/^https?:\/\//.test(query)) {
-      options = {
-        fields: ["uri", "uri_path", "url"],
-        prefix: false,
-        fuzzy: false,
-        combineWith: "AND"
-      }
-    }
-
-    const results = miniSearch.search(query, options)
-
-    if (_.isEmpty(results)) {
-      elements.forEach((element) => {
-        element.classList.add("d-none")
-      })
-    } else {
-      filterByResults(results)
-    }
+    })
+    filterByResults(results.map((result) => result.id))
   }
 
   const debouncedInput = _.debounce(handleInput, 300)
 
   filterInput.addEventListener("input", debouncedInput)
+  filterInput.form.addEventListener('submit', (event) => {
+    event.preventDefault()
+    debouncedInput.cancel()
+    handleInput()
+  })
 })
