@@ -14,8 +14,7 @@ on:
       - pyproject.toml
   workflow_dispatch:
   repository_dispatch:
-  schedule:
-    - cron: '0 5 * * *'
+    types: [ catalogs-changed ]
 
 # Permissions required for GitHub Pages official actions
 permissions:
