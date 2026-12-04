@@ -1,4 +1,5 @@
-<div class="card mb-3 element" data-uri="{{ element.uri }}">
+<div class="card mb-3 element" data-uri="{{ element.uri }}"{% if catalogs %}
+     data-catalog-uris='{{ catalog_memberships.get(element.uri, []) | tojson }}'{% endif %}>
     <div class="card-header">
         <div class="row">
             <div class="col-2">
