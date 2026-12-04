@@ -134,4 +134,11 @@ document.addEventListener("DOMContentLoaded", () => {
     debouncedInput.cancel()
     handleInput()
   })
+  filterInput.form.addEventListener('reset', (event) => {
+    event.preventDefault()
+    debouncedInput.cancel()
+    filterInput.value = ''
+    handleInput()
+    filterInput.focus()
+  })
 })
