@@ -10,10 +10,10 @@ catalog_path = Path(os.getenv('CATALOG_PATH'))
 public_path = Path(os.getenv('PUBLIC_PATH', 'public'))
 
 assets = [
-    ('bootstrap.min.css', 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css'),
-    ('bootstrap.min.css.map', 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css.map'),
-    ('bootstrap.bundle.min.js', 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js'),
-    ('lodash.min.js', 'https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js'),
+    ('bootstrap.min.css', 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css'),
+    ('bootstrap.min.css.map', 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css.map'),
+    ('bootstrap.bundle.min.js', 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js'),
+    ('lodash.min.js', 'https://cdn.jsdelivr.net/npm/lodash@4.18.1/lodash.min.js'),
     ('minisearch.min.js', 'https://cdn.jsdelivr.net/npm/minisearch@7.2.0/dist/umd/index.min.js')
 ]
 
