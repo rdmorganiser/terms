@@ -172,12 +172,17 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (/^https?:\/\//i.test(query)) {
-      const uri = query.replace(/\/+$/, '')
-      const matchesUri = (value) => value.replace(/\/+$/, '') === uri
+      const stripTrailingSlashes = (value) => value.replace(/\/+$/, '')
+      const uri = stripTrailingSlashes(query)
+      const pageUrl = stripTrailingSlashes(query.split(/[?#]/, 1)[0])
       const results = docs.flatMap((doc) => {
         const match = {}
-        if (matchesUri(doc.uri) || matchesUri(doc.pageUrl)) match[doc.uri] = ['uri']
-        if (matchesUri(doc.attributeUri) || matchesUri(doc.attributeUrl)) match[doc.attributeUri] = ['attributeUri']
+        if (stripTrailingSlashes(doc.uri) === uri || stripTrailingSlashes(doc.pageUrl) === pageUrl) {
+          match[doc.uri] = ['uri']
+        }
+        if (stripTrailingSlashes(doc.attributeUri) === uri || stripTrailingSlashes(doc.attributeUrl) === pageUrl) {
+          match[doc.attributeUri] = ['attributeUri']
+        }
         return Object.keys(match).length ? [{ id: doc.uri, match }] : []
       })
       filterByResults(results)
@@ -185,13 +190,13 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (/^\S*\/\S*$/.test(query)) {
-      const textQuery = query.toLowerCase()
+      const lowerCaseQuery = query.toLowerCase()
       const results = docs.flatMap((doc) => {
         const fields = textFields.filter(
-          (field) => typeof doc[field] === 'string' && doc[field].toLowerCase().includes(textQuery)
+          (field) => typeof doc[field] === 'string' && doc[field].toLowerCase().includes(lowerCaseQuery)
         )
-        if (doc.uri_path.includes(query)) fields.push('uri_path')
-        if (doc.attributeUri.includes(query)) fields.push('attributeUri')
+        if (doc.uri_path.toLowerCase().includes(lowerCaseQuery)) fields.push('uri_path')
+        if (doc.attributeUri.toLowerCase().includes(lowerCaseQuery)) fields.push('attributeUri')
         return fields.length ? [{ id: doc.uri, match: { [query]: fields } }] : []
       })
       filterByResults(results)
