@@ -3,6 +3,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!filterInput) return
 
   const searchStatus = document.getElementById('search-status')
+  const catalogFilter = document.getElementById('catalog-filter')
   const highlights = []
 
   // Collect all result cards on this page
@@ -17,6 +18,14 @@ document.addEventListener("DOMContentLoaded", () => {
       elementByUri.set(url, element)
     }
   })
+
+  const catalogMemberships = new Map()
+  if (catalogFilter) {
+    for (const element of elements) {
+      catalogMemberships.set(element.dataset.uri, JSON.parse(element.dataset.catalogUris || '[]'))
+    }
+  }
+  const matchesCatalog = (uri) => !catalogFilter?.value || catalogMemberships.get(uri)?.includes(catalogFilter.value)
 
   let miniSearch = null
   let indexReady = false
@@ -142,15 +151,15 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  const showAll = () => {
+  const showCatalogResults = () => {
     elements.forEach((element) => {
-      element.classList.remove("d-none")
+      element.classList.toggle('d-none', !matchesCatalog(element.dataset.uri))
     })
   }
 
   const filterByResults = (results, wholeTerms = false) => {
-    const matchesByUri = new Map(results.map(({ id, match }) => [id, match]))
-    setSearchStatus(results.length ? '' : 'No results found.')
+    const matchesByUri = new Map(results.filter(({ id }) => matchesCatalog(id)).map(({ id, match }) => [id, match]))
+    setSearchStatus(matchesByUri.size ? '' : 'No results found.')
 
     elements.forEach((element) => {
       const match = matchesByUri.get(element.dataset.uri)
@@ -162,12 +171,15 @@ document.addEventListener("DOMContentLoaded", () => {
   const handleInput = () => {
     const query = filterInput.value.trim()
 
-    if (!indexReady || !miniSearch) return
+    if (!indexReady || !miniSearch) {
+      showCatalogResults()
+      return
+    }
 
     clearHighlights()
     if (!query) {
       setSearchStatus('')
-      showAll()
+      showCatalogResults()
       return
     }
 
@@ -212,6 +224,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const debouncedInput = _.debounce(handleInput, 300)
 
+  catalogFilter?.addEventListener('change', () => {
+    debouncedInput.cancel()
+    handleInput()
+  })
   filterInput.addEventListener("input", debouncedInput)
   filterInput.form.addEventListener('submit', (event) => {
     event.preventDefault()

@@ -7,7 +7,8 @@
             <span class="navbar-toggler-icon"></span>
         </button>
 
-        <div class="collapse navbar-collapse" id="navbarSupportedContent">
+        <div class="collapse navbar-collapse{% if elements is defined %} flex-lg-wrap{% endif %}"
+             id="navbarSupportedContent">
             <ul class="navbar-nav me-auto mb-2 mb-lg-0 mr-5">
                 <li class="nav-item">
                     <a class="nav-link" href="{{ base_url }}questions/">Questions</a>
@@ -29,11 +30,23 @@
                 </li>
             </ul>
             {% if elements is defined %}
-            <form class="filter-form position-relative" role="filter">
-                <input class="form-control pe-5" type="filter" id="filter" placeholder="Filter" />
-                <button class="btn-close position-absolute top-50 end-0 translate-middle-y me-2"
-                        type="reset" aria-label="Clear search"></button>
-            </form>
+            <div class="search-controls d-flex{% if catalogs %} search-controls-with-catalog{% endif %}">
+                {% if catalogs %}
+                <select class="form-select catalog-filter" id="catalog-filter" aria-label="Filter by catalog">
+                    <option value="">Filter by catalog</option>
+                    {% for catalog in catalogs %}
+                    <option value="{{ catalog.uri }}">
+                        {{ (catalog.title_en or catalog.title_de or catalog.uri) | striptags }}
+                    </option>
+                    {% endfor %}
+                </select>
+                {% endif %}
+                <form class="filter-form position-relative" role="search">
+                    <input class="form-control pe-5" type="text" id="filter" placeholder="Search" aria-label="Search" />
+                    <button class="btn-close position-absolute top-50 end-0 translate-middle-y me-2"
+                            type="reset" aria-label="Clear search"></button>
+                </form>
+            </div>
             {% endif %}
         </div>
     </div>

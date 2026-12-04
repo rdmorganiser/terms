@@ -2,6 +2,7 @@ import asyncio
 import os
 import shutil
 import xml.etree.ElementTree as et
+from collections import defaultdict
 from importlib.resources import files
 from pathlib import Path
 
@@ -75,6 +76,29 @@ def gather_elements(catalog_path: Path) -> list:
                     raise
 
     return sorted((element for element, _ in elements_with_sources), key=lambda x: x["uri"])
+
+
+def compute_catalog_memberships(elements, catalogs):
+    elements_by_uri = {element['uri']: element for element in elements}
+    memberships = defaultdict(list)
+
+    for catalog in catalogs:
+        catalog_uri = catalog['uri']
+        pending = [catalog_uri]
+        visited = set()
+
+        while pending:
+            uri = pending.pop()
+            if uri in visited or uri not in elements_by_uri:
+                continue
+
+            visited.add(uri)
+            memberships[uri].append(catalog_uri)
+            element = elements_by_uri[uri]
+            for key in ('sections', 'pages', 'questionsets', 'questions'):
+                pending.extend(reference['uri'] for reference in element.get(key) or ())
+
+    return memberships
 
 
 def get_template(template_name: str):

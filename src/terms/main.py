@@ -9,7 +9,7 @@ import typer
 from dotenv import load_dotenv
 
 from .config import base_url, catalog_path, public_path
-from .utils import copy_static, download_assets, gather_elements, get_template
+from .utils import compute_catalog_memberships, copy_static, download_assets, gather_elements, get_template
 
 load_dotenv('.env')
 
@@ -56,7 +56,14 @@ def elements():
     for module, elements in module_elements.items():
         template = get_template('elements.html')
 
-        html = template.render(base_url=base_url, module=module, elements=elements)
+        catalogs = [element for element in elements if element['type'] == 'catalog']
+        html = template.render(
+            base_url=base_url,
+            module=module,
+            elements=elements,
+            catalogs=catalogs,
+            catalog_memberships=compute_catalog_memberships(elements, catalogs) if catalogs else {},
+        )
         html_path = public_path / module
         html_path.mkdir(exist_ok=True, parents=True)
         html_path.joinpath('index.html').write_text(html)

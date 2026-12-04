@@ -37,11 +37,32 @@ nav.navbar {
     background-color: var(--rdmo-color);
 }
 
-nav.navbar .filter-form {
-    flex-grow: 1;
+nav.navbar .search-controls {
+    --catalog-width: clamp(7rem, 32vw, 12rem);
+    --search-controls-gap: .5rem;
+    --search-width: calc(100% - var(--catalog-width) - var(--search-controls-gap));
+
+    flex-shrink: 0;
+    gap: var(--search-controls-gap);
+    margin-inline-start: auto;
+    width: var(--search-width);
+
+    &.search-controls-with-catalog {
+        width: calc(var(--search-width) + var(--catalog-width) + var(--search-controls-gap));
+    }
+
+    .catalog-filter {
+        flex: 0 0 var(--catalog-width);
+        width: var(--catalog-width);
+    }
+
+    .filter-form {
+        flex: 1;
+        min-width: 0;
+    }
 
     @media only screen and (min-width: 992px) {
-        max-width: 40%;
+        --search-width: 40%;
     }
 }
 
