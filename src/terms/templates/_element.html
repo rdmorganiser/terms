@@ -5,7 +5,7 @@
                 <strong>{{ element.type.capitalize() }}</strong>
             </div>
             <div class="col-10">
-                <a href="{{ base_url }}{{ element.url }}">{{ element.uri }}</a>
+                <a href="{{ base_url }}{{ element.url }}" data-search-field="uri">{{ element.uri }}</a>
             </div>
         </div>
     </div>
@@ -17,7 +17,8 @@
                 <div class="col-2">
                     <strong>{{ key }}</strong>
                 </div>
-                <div class="col-10">
+                <div class="col-10"
+                     data-search-field="{{ {'attribute': 'attributeUri', 'path': 'uri_path'}.get(key, key) }}">
                     {% if value is string %}
                     {{ value | striptags }}
                     {% elif value is mapping %}

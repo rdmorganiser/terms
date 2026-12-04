@@ -72,10 +72,21 @@ def elements():
 def element():
     typer.echo('Generating element pages')
     elements = gather_elements(catalog_path)
+    questions_by_attribute = defaultdict(list)
+
+    for item in elements:
+        attribute = item.get('attribute')
+        if item['type'] == 'question' and isinstance(attribute, dict):
+            questions_by_attribute[attribute['uri']].append(item)
+
     for element in elements:
         template = get_template('element.html')
 
-        html = template.render(base_url=base_url, element=element)
+        html = template.render(
+            base_url=base_url,
+            element=element,
+            linked_questions=questions_by_attribute.get(element['uri'], ()),
+        )
         html_path = public_path / element['module'] / element.get('uri_path', element.get('path', ''))
         html_path.mkdir(exist_ok=True, parents=True)
         html_path.joinpath('index.html').write_text(html)
