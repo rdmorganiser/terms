@@ -12,7 +12,7 @@ from .config import assets, module_map, ns_dc
 
 
 def gather_elements(catalog_path: Path) -> list:
-    elements = []
+    elements_with_sources = []
     urls = {}
     for file_path in catalog_path.rglob("*"):
         if file_path.suffix == '.xml':
@@ -50,18 +50,30 @@ def gather_elements(catalog_path: Path) -> list:
                         element[key] = child_node.text
 
                 urls[uri] = element['url'] = f"{element['module']}/{element.get('uri_path', element.get('path', ''))}"
-                elements.append(element)
+                elements_with_sources.append((element, file_path))
 
-    # loop over subvalues again and add urls
-    for element in elements:
-        for key in element.keys():
-            if isinstance(element[key], list):
-                for item in element[key]:
-                    item['url'] = urls[item['uri']]
-            if isinstance(element[key], dict):
-                element[key]['url'] = urls[item['uri']]
+    # Resolve references after collecting all element URLs.
+    for element, source_path in elements_with_sources:
+        for key, value in element.items():
+            if isinstance(value, dict):
+                references = (value,)
+            elif isinstance(value, list):
+                references = value
+            else:
+                continue
 
-    return sorted(elements, key=lambda x: x["uri"])
+            for reference in references:
+                uri = reference['uri']
+                try:
+                    reference['url'] = urls[uri]
+                except KeyError as exc:
+                    exc.add_note(
+                        f"Failed to resolve catalog reference {uri!r} in field {key!r} "
+                        f"of {element['type']} {element['uri']!r} in {source_path.absolute()}"
+                    )
+                    raise
+
+    return sorted((element for element, _ in elements_with_sources), key=lambda x: x["uri"])
 
 
 def get_template(template_name: str):
