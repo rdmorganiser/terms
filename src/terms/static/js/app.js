@@ -174,15 +174,15 @@ document.addEventListener("DOMContentLoaded", () => {
     if (/^https?:\/\//i.test(query)) {
       const stripTrailingSlashes = (value) => value.replace(/\/+$/, '')
       const uri = stripTrailingSlashes(query)
-      const pageUrl = stripTrailingSlashes(query.split(/[?#]/, 1)[0])
+      const urlWithoutSuffix = stripTrailingSlashes(query.split(/[?#]/, 1)[0])
+      const matchesUrl = (value) => {
+        const url = stripTrailingSlashes(value)
+        return url === uri || url === urlWithoutSuffix
+      }
       const results = docs.flatMap((doc) => {
         const match = {}
-        if (stripTrailingSlashes(doc.uri) === uri || stripTrailingSlashes(doc.pageUrl) === pageUrl) {
-          match[doc.uri] = ['uri']
-        }
-        if (stripTrailingSlashes(doc.attributeUri) === uri || stripTrailingSlashes(doc.attributeUrl) === pageUrl) {
-          match[doc.attributeUri] = ['attributeUri']
-        }
+        if (matchesUrl(doc.uri) || matchesUrl(doc.pageUrl)) match[doc.uri] = ['uri']
+        if (matchesUrl(doc.attributeUri) || matchesUrl(doc.attributeUrl)) match[doc.attributeUri] = ['attributeUri']
         return Object.keys(match).length ? [{ id: doc.uri, match }] : []
       })
       filterByResults(results)
