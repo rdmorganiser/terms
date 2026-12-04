@@ -2,14 +2,13 @@ document.addEventListener("DOMContentLoaded", () => {
   const filterInput = document.getElementById("filter")
   if (!filterInput) return
 
+  const searchStatus = document.getElementById('search-status')
+  const highlights = []
+
   // Collect all result cards on this page
   const elements = Array.prototype.slice.call(
     document.querySelectorAll(".element[data-uri]")
   )
-  if (elements.length === 0) {
-    return
-  }
-
   // Map url -> DOM element for quick lookup
   const elementByUri = new Map()
   elements.forEach(element => {
@@ -81,7 +80,67 @@ document.addEventListener("DOMContentLoaded", () => {
       indexReady = true
       handleInput()
     })
-    .catch((err) => console.error("MiniSearch: could not load or build index.json", err))
+    .catch((err) => {
+      setSearchStatus('Search unavailable.')
+      console.error("MiniSearch: could not load or build index.json", err)
+    })
+
+  const setSearchStatus = (message) => {
+    if (searchStatus && searchStatus.textContent !== message) {
+      searchStatus.textContent = message
+      searchStatus.classList.toggle('mb-3', Boolean(message))
+    }
+  }
+
+  const clearHighlights = () => {
+    const parents = new Set(highlights.map((mark) => mark.parentNode))
+    for (const mark of highlights) mark.replaceWith(mark.firstChild)
+    for (const parent of parents) parent.normalize()
+    highlights.length = 0
+  }
+
+  const highlightText = (element, terms, wholeTerms) => {
+    const alternatives = terms.sort((a, b) => b.length - a.length).map(_.escapeRegExp).join('|')
+    // Use the same word separators as MiniSearch for its matched terms.
+    const separator = '[\\n\\r\\p{Z}\\p{P}]'
+    const pattern = new RegExp(
+      wholeTerms ? `(^|${separator})(${alternatives})(?=$|${separator})` : alternatives,
+      'giu'
+    )
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+    const textNodes = []
+    while (walker.nextNode()) textNodes.push(walker.currentNode)
+
+    for (const node of textNodes) {
+      const matches = [...node.data.matchAll(pattern)]
+      if (!matches.length) continue
+
+      const fragment = document.createDocumentFragment()
+      let offset = 0
+      for (const match of matches) {
+        const text = wholeTerms ? match[2] : match[0]
+        const start = match.index + (wholeTerms ? match[1].length : 0)
+        const mark = document.createElement('mark')
+        mark.className = 'p-0'
+        mark.textContent = text
+        fragment.append(node.data.slice(offset, start), mark)
+        highlights.push(mark)
+        offset = start + text.length
+      }
+      fragment.append(node.data.slice(offset))
+      node.replaceWith(fragment)
+    }
+  }
+
+  const highlightMatches = (card, match, wholeTerms) => {
+    for (const element of card.querySelectorAll('[data-search-field]')) {
+      const field = element.dataset.searchField
+      const terms = Object.keys(match).filter((term) =>
+        match[term].includes(field) || (field === 'uri' && match[term].includes('uri_path'))
+      )
+      if (terms.length) highlightText(element, terms, wholeTerms)
+    }
+  }
 
   const showAll = () => {
     elements.forEach((element) => {
@@ -89,45 +148,58 @@ document.addEventListener("DOMContentLoaded", () => {
     })
   }
 
-  const filterByResults = (resultUris) => {
-    const visibleUrls = new Set(resultUris)
+  const filterByResults = (results, wholeTerms = false) => {
+    const matchesByUri = new Map(results.map(({ id, match }) => [id, match]))
+    setSearchStatus(results.length ? '' : 'No results found.')
 
     elements.forEach((element) => {
-      const url = element.getAttribute("data-uri")
-      if (visibleUrls.has(url)) {
-        element.classList.remove("d-none")
-      } else {
-        element.classList.add("d-none")
-      }
+      const match = matchesByUri.get(element.dataset.uri)
+      element.classList.toggle('d-none', !match)
+      if (match) highlightMatches(element, match, wholeTerms)
     })
   }
 
   const handleInput = () => {
     const query = filterInput.value.trim()
 
-    if (!indexReady || !miniSearch || !query) {
+    if (!indexReady || !miniSearch) return
+
+    clearHighlights()
+    if (!query) {
+      setSearchStatus('')
       showAll()
       return
     }
 
     if (/^https?:\/\//i.test(query)) {
-      const uri = query.replace(/\/+$/, '')
-      const matches = docs.filter((doc) =>
-        [doc.uri, doc.attributeUri, doc.pageUrl, doc.attributeUrl]
-          .some((value) => value.replace(/\/+$/, '') === uri)
-      )
-      filterByResults(matches.map((doc) => doc.uri))
+      const stripTrailingSlashes = (value) => value.replace(/\/+$/, '')
+      const uri = stripTrailingSlashes(query)
+      const pageUrl = stripTrailingSlashes(query.split(/[?#]/, 1)[0])
+      const results = docs.flatMap((doc) => {
+        const match = {}
+        if (stripTrailingSlashes(doc.uri) === uri || stripTrailingSlashes(doc.pageUrl) === pageUrl) {
+          match[doc.uri] = ['uri']
+        }
+        if (stripTrailingSlashes(doc.attributeUri) === uri || stripTrailingSlashes(doc.attributeUrl) === pageUrl) {
+          match[doc.attributeUri] = ['attributeUri']
+        }
+        return Object.keys(match).length ? [{ id: doc.uri, match }] : []
+      })
+      filterByResults(results)
       return
     }
 
     if (/^\S*\/\S*$/.test(query)) {
-      const textQuery = query.toLowerCase()
-      const matches = docs.filter((doc) =>
-        doc.uri_path.includes(query) ||
-        doc.attributeUri.includes(query) ||
-        textFields.some((field) => typeof doc[field] === 'string' && doc[field].toLowerCase().includes(textQuery))
-      )
-      filterByResults(matches.map((doc) => doc.uri))
+      const lowerCaseQuery = query.toLowerCase()
+      const results = docs.flatMap((doc) => {
+        const fields = textFields.filter(
+          (field) => typeof doc[field] === 'string' && doc[field].toLowerCase().includes(lowerCaseQuery)
+        )
+        if (doc.uri_path.toLowerCase().includes(lowerCaseQuery)) fields.push('uri_path')
+        if (doc.attributeUri.toLowerCase().includes(lowerCaseQuery)) fields.push('attributeUri')
+        return fields.length ? [{ id: doc.uri, match: { [query]: fields } }] : []
+      })
+      filterByResults(results)
       return
     }
 
@@ -135,7 +207,7 @@ document.addEventListener("DOMContentLoaded", () => {
       prefix: true,
       fuzzy: 0.2
     })
-    filterByResults(results.map((result) => result.id))
+    filterByResults(results, true)
   }
 
   const debouncedInput = _.debounce(handleInput, 300)
