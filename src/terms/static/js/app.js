@@ -22,6 +22,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let miniSearch = null
   let indexReady = false
   let docs = []
+  let textFields = []
 
   // Load index.json from the same directory as this page
   fetch("index.json")
@@ -33,7 +34,7 @@ document.addEventListener("DOMContentLoaded", () => {
     })
     .then((data) => {
       // base fields we always want to index
-      const baseFields = ['uri', 'uri_path', 'comment', 'attributeUri']
+      const baseFields = ['uri', 'uri_path', 'attributeUri']
 
       // Collect all keys starting with text_ or title_ across ALL items
       const dynamicFieldSet = new Set()
@@ -46,18 +47,17 @@ document.addEventListener("DOMContentLoaded", () => {
         })
       })
 
-      const dynamicFields = Array.from(dynamicFieldSet)
-
-      // Merge and make sure fields are unique
-      const allFields = baseFields.concat(
-        dynamicFields.filter((field) => baseFields.indexOf(field) === -1)
-      )
+      textFields = ['comment', ...dynamicFieldSet]
+      const allFields = baseFields.concat(textFields)
 
       miniSearch = new MiniSearch({
         fields: allFields,
         storeFields: ["uri"],
         idField: "uri"
       })
+
+      const baseUrl = document.querySelector('.navbar-brand')?.href
+      const getPageUrl = (path) => path && baseUrl ? new URL(path, baseUrl).href : ''
 
       docs = data
         .filter((item) => item.uri && elementByUri.has(item.uri))
@@ -70,7 +70,10 @@ document.addEventListener("DOMContentLoaded", () => {
           })
 
           doc.uri_path = item.uri_path || item.path || ''
-          doc.attributeUri = item.type === 'question' ? item.attribute?.uri || '' : ''
+          const attribute = item.type === 'question' ? item.attribute : null
+          doc.attributeUri = attribute?.uri || ''
+          doc.pageUrl = getPageUrl(item.url)
+          doc.attributeUrl = getPageUrl(attribute?.url)
           return doc
         })
 
@@ -107,14 +110,23 @@ document.addEventListener("DOMContentLoaded", () => {
       return
     }
 
+    if (/^https?:\/\//i.test(query)) {
+      const uri = query.replace(/\/+$/, '')
+      const matches = docs.filter((doc) =>
+        [doc.uri, doc.attributeUri, doc.pageUrl, doc.attributeUrl]
+          .some((value) => value.replace(/\/+$/, '') === uri)
+      )
+      filterByResults(matches.map((doc) => doc.uri))
+      return
+    }
+
     if (/^\S*\/\S*$/.test(query)) {
-      const isFullUri = /^https?:\/\//i.test(query)
-      const matches = docs.filter((doc) => {
-        if (isFullUri) {
-          return doc.uri === query || doc.attributeUri === query
-        }
-        return doc.uri_path.includes(query) || doc.attributeUri.includes(query)
-      })
+      const textQuery = query.toLowerCase()
+      const matches = docs.filter((doc) =>
+        doc.uri_path.includes(query) ||
+        doc.attributeUri.includes(query) ||
+        textFields.some((field) => typeof doc[field] === 'string' && doc[field].toLowerCase().includes(textQuery))
+      )
       filterByResults(matches.map((doc) => doc.uri))
       return
     }
