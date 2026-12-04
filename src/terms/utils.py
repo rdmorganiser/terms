@@ -14,7 +14,7 @@ from .config import assets, module_map, ns_dc
 def gather_elements(catalog_path: Path) -> list:
     elements_with_sources = []
     urls = {}
-    for file_path in catalog_path.rglob("*"):
+    for file_path in sorted(catalog_path.rglob("*")):
         if file_path.suffix == '.xml':
             tree = et.parse(file_path)
             root_node = tree.getroot()
@@ -49,8 +49,9 @@ def gather_elements(catalog_path: Path) -> list:
                     else:
                         element[key] = child_node.text
 
-                urls[uri] = element['url'] = f"{element['module']}/{element.get('uri_path', element.get('path', ''))}"
-                elements_with_sources.append((element, file_path))
+                if uri not in urls:
+                    urls[uri] = element['url'] = f"{element['module']}/{element.get('uri_path', element.get('path', ''))}"
+                    elements_with_sources.append((element, file_path))
 
     # Resolve references after collecting all element URLs.
     for element, source_path in elements_with_sources:
