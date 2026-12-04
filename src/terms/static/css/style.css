@@ -62,6 +62,7 @@ nav.navbar .search-controls {
     }
 
     @media only screen and (min-width: 992px) {
+        --catalog-width: 16rem;
         --search-width: 40%;
     }
 }
